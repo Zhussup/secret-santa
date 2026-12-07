@@ -599,7 +599,7 @@ globalThis.SANTA = {
     del(k) { try { localStorage.removeItem(k); } catch (_) {} }
   };
   const K_IDENT = 'tsanta.ident.v1', K_ENV = 'tsanta.env.v1', K_DRAFT = 'tsanta.hint.draft.v1',
-        K_GAME = 'tsanta.game.draft.v1', K_GSTR = 'tsanta.game.str.v1';
+        K_GAME = 'tsanta.game.draft.v1', K_GSTR = 'tsanta.game.str.v1', K_ADMIN = 'tsanta.admin';
 
   /* --- шапка уведомлений --- */
   if (!(window.crypto && crypto.subtle) || !window.btoa) {
@@ -608,6 +608,19 @@ globalThis.SANTA = {
   } else if (location.protocol === 'file:') {
     $('banner').insertAdjacentHTML('beforeend',
       '<div class="msg" data-kind="info">Открыто с файла — так тоже работает. Но удобнее держать страницу по ссылке, чтобы вся семья была на одном адресе.</div>');
+  }
+
+  /* --- доступ: семья видит только «Я участник». Организатор открывает сайт один раз по ссылке с ?admin — устройство запоминается --- */
+  const adminParam = new URLSearchParams(location.search).get('admin');
+  if (adminParam === '0') store.del(K_ADMIN);
+  else if (adminParam) store.set(K_ADMIN, 1);
+  if (adminParam && location.protocol !== 'file:') {
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
+  }
+  const isAdmin = !!store.get(K_ADMIN) || location.protocol === 'file:';
+  if (!isAdmin) {
+    document.querySelector('.tabs').hidden = true;
+    document.querySelector('details.help').hidden = true;
   }
 
   /* --- табы --- */
