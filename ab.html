@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Твой конверт</title>
+<meta name="description" content="Личный конверт Тайного Санты — открывается на любом устройстве.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --bg:#f6f4ee; --surface:#fffdf8; --ink:#23262b; --muted:#6d7078;
+    --pine:#21503d; --pine-soft:#2c6b51; --red:#b0452e; --gold:#94752b;
+    --line:#e2ddd0; --code-bg:#edf0e8; --ok:#1c7a4c; --err:#a33a26;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#14161a; --surface:#1c1f24; --ink:#e9e7e1; --muted:#9aa0a8;
+      --pine:#3c8f6d; --pine-soft:#3c8f6d; --red:#d96a4c; --gold:#cfa64e;
+      --line:#2b2f36; --code-bg:#171a17; --ok:#4ec98c; --err:#ff7d66;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#14161a; --surface:#1c1f24; --ink:#e9e7e1; --muted:#9aa0a8;
+    --pine:#3c8f6d; --pine-soft:#3c8f6d; --red:#d96a4c; --gold:#cfa64e;
+    --line:#2b2f36; --code-bg:#171a17; --ok:#4ec98c; --err:#ff7d66;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 15.5px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding-block: 18px 72px; }
+  header.band {
+    margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+    padding-top: calc(env(safe-area-inset-top, 0px) + 22px);
+    margin-inline: max(-16px, calc(-1 * env(safe-area-inset-left, 0px))) max(-16px, calc(-1 * env(safe-area-inset-right, 0px)));
+    padding-bottom: 8px;
+  }
+  header.band .in { max-width: 680px; margin: 0 auto; padding-inline: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand svg { width: 34px; height: 34px; flex: none; color: var(--pine); }
+  h1 { font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 1.9rem; line-height: 1.1; margin: 0; letter-spacing: .01em; }
+  .tag { color: var(--muted); font-size: .88rem; margin: 4px 0 0 46px; }
+  #eventLine { margin: 14px 0 0; padding: 10px 16px; border: 1px dashed var(--gold); border-radius: 12px; font-size: .92rem; color: var(--ink); display: flex; flex-wrap: wrap; gap: 4px 14px; background: var(--surface); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 16px; }
+  .card > h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 1.35rem; margin: 0 0 4px; }
+  .card > .lead { color: var(--muted); font-size: .9rem; margin: 0 0 14px; }
+  label { display: block; font-weight: 600; font-size: .88rem; margin: 14px 0 5px; }
+  label:first-of-type { margin-top: 0; }
+  input[type="text"] {
+    width: 100%; font: inherit; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; min-width: 0;
+  }
+  input:focus { outline: 2px solid var(--pine); outline-offset: 1px; border-color: var(--pine); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button.btn { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+  .btn.primary { background: var(--pine); color: #fff; }
+  .btn.primary:hover { background: var(--pine-soft); }
+  .msg { border-radius: 10px; padding: 10px 13px; font-size: .9rem; margin-top: 12px; }
+  .msg[data-kind="err"] { background: color-mix(in srgb, var(--err) 12%, var(--surface)); color: var(--err); border: 1px solid color-mix(in srgb, var(--err) 35%, transparent); }
+  .msg[data-kind="ok"] { background: color-mix(in srgb, var(--ok) 12%, var(--surface)); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); }
+  .reveal { text-align: center; padding: 8px 0 2px; }
+  .reveal .eyebrow { font-size: .8rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+  .reveal .name { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 2.5rem; line-height: 1.1; margin: 8px 0 4px; color: var(--pine); cursor: pointer; }
+  .reveal.blurred .name { filter: blur(10px); }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal.open .name { animation: pop .45s ease-out; }
+    @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  }
+  .foot { margin-top: 26px; color: var(--muted); font-size: .84rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="band">
+    <div class="in">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/>
+          <path d="M12 5.5l1.6 2.6M12 5.5l-1.6 2.6M12 18.5l1.6-2.6M12 18.5l-1.6-2.6M5.5 12l2.6-1.6M5.5 12l2.6 1.6M18.5 12l-2.6-1.6M18.5 12l-2.6 1.6" stroke-width="1"/>
+        </svg>
+        <h1>Тайный Санта</h1>
+      </div>
+      <p class="tag">Личный конверт · открывается на любом устройстве</p>
+    </div>
+  </header>
+
+  <div id="eventLine" style="display:none"></div>
+
+  <div class="card" id="gateCard">
+    <h2>Твой конверт</h2>
+    <p class="lead">Введи своё имя — так, как ты писал его в анкете.</p>
+    <form id="gateForm" autocomplete="off">
+      <label for="inName">Имя</label>
+      <input type="text" id="inName" autocomplete="off">
+      <div class="row" style="margin-top:14px">
+        <button type="submit" class="btn primary">Открыть</button>
+      </div>
+      <div id="gateMsg"></div>
+    </form>
+  </div>
+
+  <div class="card" id="revealedCard" hidden>
+    <div class="reveal blurred" id="revealBox">
+      <div class="eyebrow">нажми, чтобы увидеть</div>
+      <div class="name" id="revealName">•••</div>
+    </div>
+    <div class="msg" data-kind="info" style="margin-top:16px">Ты даришь подарок этому человеку — и сохраняешь в тайне, что они именно эти.</div>
+    <div id="wishWrap" hidden style="margin-top:14px">
+      <label>Пожелание этого человека</label>
+      <div class="msg" data-kind="ok" id="wishText" style="margin-top:0"></div>
+    </div>
+  </div>
+
+  <p class="foot">Личная страничка одного конверта. ❄ 2026</p>
+</div>
+
+<script>
+'use strict';
+(function () {
+  const $ = id => document.getElementById(id);
+  const B64 = 'eyJ0byI6ICJcdTA0MTBcdTA0M2RcdTA0MzBcdTA0NDBcdTA0MzAiLCAid2IiOiAiXHUwNDFhXHUwNDNlXHUwNDQxXHUwNDNjXHUwNDM1XHUwNDQyXHUwNDM4XHUwNDNhXHUwNDMwIFx1MDQzOFx1MDQzYlx1MDQzOCBcdTA0NDFcdTA0MzVcdTA0NDBcdTA0NDJcdTA0MzhcdTA0NDRcdTA0MzhcdTA0M2FcdTA0MzBcdTA0NDIgXHUwNDMyIFx1MDQxN1x1MDQzZVx1MDQzYlx1MDQzZVx1MDQ0Mlx1MDQzZVx1MDQzNSBcdTA0NGZcdTA0MzFcdTA0M2JcdTA0M2VcdTA0M2FcdTA0M2UpIn0=';
+  const norm = s => String(s || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
+  const KEY = norm('Айбат');
+
+  const meta = { n: 'нг в Косшы 🎅🏿', b: '20000', d: '2026-12-31' };
+  const parts = [];
+  if (meta.n) parts.push('<b>' + meta.n + '</b>');
+  if (meta.b) parts.push('лимит: ' + meta.b);
+  if (meta.d) parts.push('вручение: ' + meta.d);
+  const line = $('eventLine');
+  line.innerHTML = parts.join(' · ');
+  line.style.display = 'flex';
+
+  let data = null, opened = false;
+
+  $('gateForm').addEventListener('submit', ev => {
+    ev.preventDefault();
+    if (norm($('inName').value) !== KEY) {
+      $('gateMsg').innerHTML = '<div class="msg" data-kind="err">Это не то имя. Напиши так, как в анкете.</div>';
+      return;
+    }
+    try { data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(B64), c => c.charCodeAt(0)))); }
+    catch (_) { $('gateMsg').innerHTML = '<div class="msg" data-kind="err">Не получилось открыть — напиши Жусу.</div>'; return; }
+    $('gateCard').hidden = true;
+    $('revealedCard').hidden = false;
+    $('revealName').textContent = data.to || '•••';
+  });
+
+  $('revealBox').addEventListener('click', () => {
+    if (!data) return;
+    opened = true;
+    const box = $('revealBox');
+    box.classList.remove('blurred');
+    box.classList.add('open');
+    box.querySelector('.eyebrow').textContent = 'ты даришь подарок';
+    $('wishWrap').hidden = false;
+    $('wishText').textContent = data.wb || '(без пожелания — подарок от сердца)';
+  });
+})();
+</script>
+</body>
+</html>
