@@ -127,10 +127,6 @@
 
   <div id="eventLine" hidden></div>
 
-  <nav class="tabs" id="tabsNav" role="tablist" aria-label="Разделы" hidden>
-    <button type="button" role="tab" id="tabp" data-tab="p" aria-selected="true">Анкета</button>
-    <button type="button" role="tab" id="tabo" data-tab="o" aria-selected="false">Организатор</button>
-  </nav>
 
   <div id="banner"></div>
 
@@ -176,16 +172,34 @@
     </div>
   </section>
 
-  <!-- ============ ОРГАНИЗАТОР ============ -->
+  <!-- ============ СТРАНИЦА ЖРЕБИЯ (?admin) ============ -->
   <section class="tab" id="sect-o">
     <div class="card">
-      <h2>Хранилище анкет</h2>
-      <p class="lead" id="binLead">Первый шаг: создать хранилище анкет одним нажатием. Затем разошли ссылку из поля ниже по семейному чату.</p>
-      <div class="row" id="createBinRow">
-        <button type="button" class="btn primary" id="createBin">Создать игру</button>
+      <h2>Жребий</h2>
+      <p class="lead">Каждому участнику уйдёт конверт, который открывается только на его устройстве: кому дарить и пожелание получателя. Кто кому дарит — видно только здесь, и после жребия это нигде не сохраняется на виду.</p>
+      <div class="row">
+        <button type="button" class="btn primary" id="runDraw">Запустить жребий</button>
+        <button type="button" class="btn danger small" id="redrawBtn">Перетряхнуть</button>
+      </div>
+      <div id="drawMsg"></div>
+      <div id="mapWarn"></div>
+      <div id="mapOut" hidden style="margin-top:12px">
+        <label for="mapStr">Кто кому дарит (видно только на этом устройстве)</label>
+        <div id="mapList"></div>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="btn ghost small" data-copy="mapStr">Скопировать весь список</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Ссылка для семьи</h2>
+      <p class="lead" id="binLead">Завожу хранилище автоматически…</p>
+      <div class="row" id="createBinRow" hidden>
+        <button type="button" class="btn ghost small" id="createBin">Достать хранилище заново</button>
       </div>
       <div id="binOut" hidden>
-        <label for="famLink">Ссылка для семьи — кинь её в семейный чат</label>
+        <label for="famLink">Кинь её в семейный чат — по ней заполняют анкеты</label>
         <div class="row">
           <textarea class="mono" id="famLink" rows="2" readonly></textarea>
           <button type="button" class="btn small" data-copy="famLink">Скопировать</button>
@@ -217,7 +231,7 @@
 
     <div class="card">
       <h2>Анкеты</h2>
-      <p class="lead">Заполнено: <b id="adminCount">0</b>. Кнопка ✕ удаляет анкету — для дублей и опечаток.</p>
+      <p class="lead">Заполнено: <b id="adminCount">0</b>. Кнопка «Удалить» — для дублей и опечаток.</p>
       <div id="adminList"></div>
       <div id="adminMsg"></div>
     </div>
@@ -231,24 +245,6 @@
         <button type="button" class="btn ghost small" id="addEx">Исключить пару</button>
       </div>
       <div class="chips" id="exChips"></div>
-    </div>
-
-    <div class="card">
-      <h2>Жребий</h2>
-      <p class="lead">Каждому участнику уйдёт конверт, который открывается только на его устройстве: кому дарить и пожелание получателя. Кто кому дарит — видно только здесь, и после жребия это нигде не сохраняется на виду.</p>
-      <div class="row">
-        <button type="button" class="btn primary" id="runDraw">Прогнать жребий</button>
-        <button type="button" class="btn danger small" id="redrawBtn">Перетряхнуть</button>
-      </div>
-      <div id="drawMsg"></div>
-      <div id="mapWarn"></div>
-      <div id="mapOut" hidden style="margin-top:12px">
-        <label for="mapStr">Кто кому дарит (видно только на этом устройстве)</label>
-        <div id="mapList"></div>
-        <div class="row" style="margin-top:10px">
-          <button type="button" class="btn ghost small" data-copy="mapStr">Скопировать весь список</button>
-        </div>
-      </div>
     </div>
 
     <div class="card">
@@ -468,13 +464,11 @@ globalThis.SANTA = {
       '<div class="msg" data-kind="err">Браузер не поддерживает шифрование. Открой страницу в обычном браузере — Chrome, Safari или Firefox.</div>');
   }
 
-  /* --- табы --- */
-  const tabs = document.querySelectorAll('#tabsNav button');
-  if (isAdmin) $('tabsNav').hidden = false;
-  for (const b of tabs) b.addEventListener('click', () => {
-    for (const t of tabs) t.setAttribute('aria-selected', t === b ? 'true' : 'false');
-    for (const s of document.querySelectorAll('section.tab')) s.classList.toggle('active', s.id === 'sect-' + b.dataset.tab);
-  });
+  /* --- вид: семья видит только анкету; ?admin открывает сразу страницу жребия --- */
+  if (isAdmin) {
+    $('sect-p').classList.remove('active');
+    $('sect-o').classList.add('active');
+  }
 
   function msg(el, kind, text) { el.innerHTML = text ? '<div class="msg" data-kind="' + kind + '">' + text + '</div>' : ''; }
   function wireCopy() {
@@ -494,10 +488,10 @@ globalThis.SANTA = {
   }
   wireCopy();
 
-  /* --- хранилище анкет: адрес в игровой ссылке (?g=…) или создаётся на вкладке «Организатор» --- */
+  /* --- хранилище анкет: адрес в игровой ссылке (?g=…) либо заводится сам у организатора --- */
   const K_G = 'ss.game.url.v1', K_BIN = 'ss.bin.url.v1';
   const gp = new URLSearchParams(location.search).get('g');
-  let BINURL = (gp && /^https:\/\//.test(gp)) ? gp : (store.get(K_BIN) || store.get(K_G) || null);
+  let BINURL = (gp && (/^https:\/\//.test(gp) || gp.charAt(0) === '/')) ? gp : (store.get(K_BIN) || store.get(K_G) || null);
   if (gp && BINURL === gp) store.set(isAdmin ? K_BIN : K_G, gp);
   let blob = null;
   async function getBlob() {
@@ -650,6 +644,13 @@ globalThis.SANTA = {
       const loc = r.headers.get('location') || r.headers.get('x-jsonblob') || '';
       if (r.ok && loc) return 'https://jsonblob.com/api/jsonBlob/' + loc.split('/').pop();
     } catch (_) {}
+    /* запасной вариант: то же хранилище рядом со страницей (если хостинг его умеет) */
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      try {
+        const r = await fetch('/bin.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: bodyStr });
+        if (r.ok) return '/bin.json';
+      } catch (_) {}
+    }
     return null;
   }
   function famLinkOf() { return location.origin + location.pathname + '?g=' + encodeURIComponent(BINURL); }
@@ -662,8 +663,8 @@ globalThis.SANTA = {
       $('binLead').textContent = 'Игра готова. Анкеты летят в одно место, у всех одна ссылка.';
     } else {
       $('binOut').hidden = true;
-      $('createBinRow').hidden = false;
-      $('binLead').textContent = 'Первый шаг: создать хранилище анкет одним нажатием. Затем разошли ссылку из поля ниже по семейному чату.';
+      $('createBinRow').hidden = true;
+      $('binLead').textContent = 'Завожу хранилище автоматически…';
     }
   }
   $('createBin').addEventListener('click', async () => {
@@ -680,6 +681,26 @@ globalThis.SANTA = {
     renderBinCard();
     refresh(true);
   });
+  /* --- авто-хранилище: организатору ничего создавать не нужно --- */
+  let provisioning = false;
+  async function ensureBin() {
+    if (!isAdmin || provisioning || BINURL) { renderBinCard(); return; }
+    provisioning = true;
+    msg($('binMsg'), 'info', 'Завожу хранилище…');
+    let url = null;
+    try { url = await createBin(); } catch (_) {}
+    provisioning = false;
+    if (url) {
+      BINURL = url;
+      store.set(K_BIN, url);
+      msg($('binMsg'), 'info', '');
+      renderBinCard();
+      refresh(false);
+    } else {
+      $('createBinRow').hidden = false;
+      msg($('binMsg'), 'err', 'Внешние хранилища не ответили. Жми «Достать хранилище заново» через пару минут.');
+    }
+  }
   function nameOf(i, list) { return list[i] ? list[i].n : '?'; }
   function renderAdmin(b) {
     if (!isAdmin) return;
@@ -692,7 +713,7 @@ globalThis.SANTA = {
     $('oDate').value = (b.meta && b.meta.d) || '';
     $('adminCount').textContent = list.length;
     $('adminList').innerHTML = list.map((a, i) =>
-      '<div class="env-item"><span class="name">' + esc(a.n) + '</span><span class="code">' + esc(a.h || '—') + '</span><button type="button" class="x chip" style="background:none;border:0" data-dela="' + i + '" title="Удалить анкету">✕</button></div>').join('');
+      '<div class="env-item"><span class="name">' + esc(a.n) + '</span><span class="code">' + esc(a.h || '—') + '</span><button type="button" class="btn small danger" data-dela="' + i + '" title="Удалить анкету">Удалить</button></div>').join('');
     const opts = list.map((a, i) => '<option value="' + i + '">' + esc(a.n) + '</option>').join('');
     $('exFrom').innerHTML = opts; $('exTo').innerHTML = opts;
     if (list.length > 1) $('exTo').selectedIndex = 1;
@@ -724,6 +745,8 @@ globalThis.SANTA = {
     if (b) delAnketa(+b.dataset.dela);
   });
   async function delAnketa(i) {
+    const who = nameOf(i, (blob && blob.ankets) || []);
+    if (!confirm('Удалить анкету «' + who + '»? Человеку придётся заполнить её заново.')) return;
     try {
       await putBlob(cur => {
         (cur.ankets || []).splice(i, 1);
@@ -812,10 +835,11 @@ globalThis.SANTA = {
       $('meBox').hidden = true;
       $('anketaForm').hidden = true;
       $('countLine').innerHTML = isAdmin
-        ? 'Сначала создай игру на вкладке «Организатор».'
+        ? 'Завожу хранилище — страница обновится сама.'
         : 'Открой эту страницу по игровой ссылке из семейного чата (в ней есть ?g=…).';
       $('loadErr').hidden = true;
       renderAdmin({});
+      if (isAdmin) ensureBin();
       return;
     }
     try {
