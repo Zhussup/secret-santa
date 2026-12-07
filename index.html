@@ -497,7 +497,7 @@ globalThis.SANTA = {
   /* --- хранилище анкет: адрес в игровой ссылке (?g=…) или создаётся на вкладке «Организатор» --- */
   const K_G = 'ss.game.url.v1', K_BIN = 'ss.bin.url.v1';
   const gp = new URLSearchParams(location.search).get('g');
-  let BINURL = (gp && /^https:\/\//.test(gp)) ? gp : (store.get(isAdmin ? K_BIN : K_G) || null);
+  let BINURL = (gp && /^https:\/\//.test(gp)) ? gp : (store.get(K_BIN) || store.get(K_G) || null);
   if (gp && BINURL === gp) store.set(isAdmin ? K_BIN : K_G, gp);
   let blob = null;
   async function getBlob() {
@@ -667,6 +667,7 @@ globalThis.SANTA = {
     }
   }
   $('createBin').addEventListener('click', async () => {
+    if ((store.get(K_BIN) || store.get(K_G)) && !confirm('Создать новое хранилище? Прежняя игровая ссылка перестанет работать.')) return;
     const btn = $('createBin'); btn.disabled = true;
     msg($('binMsg'), 'info', 'Создаю хранилище…');
     let url = null;
