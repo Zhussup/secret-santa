@@ -176,20 +176,13 @@
   <section class="tab" id="sect-o">
     <div class="card">
       <h2>Жребий</h2>
-      <p class="lead">Каждому участнику уйдёт конверт, который открывается только на его устройстве: кому дарить и пожелание получателя. Кто кому дарит — видно только здесь, и после жребия это нигде не сохраняется на виду.</p>
+      <p class="lead">Каждому участнику уйдёт конверт, который открывается только на его устройстве: кому дарить и пожелание получателя. Распределение не покажет никому — даже тебе.</p>
       <div class="row">
         <button type="button" class="btn primary" id="runDraw">Запустить жребий</button>
         <button type="button" class="btn danger small" id="redrawBtn">Перетряхнуть</button>
       </div>
       <div id="drawMsg"></div>
       <div id="mapWarn"></div>
-      <div id="mapOut" hidden style="margin-top:12px">
-        <label for="mapStr">Кто кому дарит (видно только на этом устройстве)</label>
-        <div id="mapList"></div>
-        <div class="row" style="margin-top:10px">
-          <button type="button" class="btn ghost small" data-copy="mapStr">Скопировать весь список</button>
-        </div>
-      </div>
     </div>
 
     <div class="card">
@@ -448,7 +441,7 @@ globalThis.SANTA = {
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
     del(k) { try { localStorage.removeItem(k); } catch (_) {} }
   };
-  const K_ME = 'ss.me.v1', K_ADMIN = 'ss.admin.v1', K_MAP = 'ss.map.v1';
+  const K_ME = 'ss.me.v1', K_ADMIN = 'ss.admin.v1';
 
   /* --- доступ: семья видит только анкету; организатор открывает один раз ссылку с ?admin --- */
   const adminParam = new URLSearchParams(location.search).get('admin');
@@ -458,6 +451,7 @@ globalThis.SANTA = {
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
   }
   const isAdmin = !!store.get(K_ADMIN) || location.protocol === 'file:';
+  store.del('ss.map.v1'); /* старые распределения не показываем и чистим */
 
   if (!(window.crypto && crypto.subtle) || !window.btoa) {
     $('banner').insertAdjacentHTML('beforeend',
@@ -572,6 +566,7 @@ globalThis.SANTA = {
     $('wishBox').hidden = !revealed;
     $('wishText').textContent = revealState.wb || '(без пожелания — подарок от сердца)';
   }
+  $('revealBox').addEventListener('click', () => { revealed = true; renderReveal(); });
 
   $('anketaForm').addEventListener('submit', async ev => {
     ev.preventDefault();
@@ -723,13 +718,6 @@ globalThis.SANTA = {
     const missing = list.filter(a => b.drawn && !seals[a.id]).map(a => a.n);
     $('mapWarn').innerHTML = b.drawn && missing.length
       ? '<div class="msg" data-kind="err">Не вошли в жребий: ' + missing.map(esc).join(', ') + ' — нажми «Перетряхнуть», чтобы выдать им конверты.</div>' : '';
-    $('mapOut').hidden = !b.drawn;
-    if (b.drawn) {
-      const map = store.get(K_MAP) || [];
-      $('mapList').innerHTML = map.map(m =>
-        '<div class="env-item"><span class="name">' + esc(m.from) + '</span><span>→</span><span class="name">' + esc(m.to) + '</span><span class="code">' + esc(m.wb || '(без пожелания)') + '</span></div>').join('')
-        + '<textarea id="mapStr" class="mono" rows="6" readonly hidden>' + esc(map.map(m => m.from + ' → ' + m.to + (m.wb ? ' — пожелание: ' + m.wb : '')).join('\n')) + '</textarea>';
-    }
     wireCopy();
   }
 
@@ -786,9 +774,7 @@ globalThis.SANTA = {
       const list = (b.ankets || []).slice();
       if (list.length < 3) throw new Error('нужно минимум 3 анкеты, сейчас ' + list.length);
       const res = await S.buildSeals(list, b.e || []);
-      const map = list.map((a, i) => ({ from: a.n, to: list[res.to[i]].n, wb: list[res.to[i]].h || '' }));
       await putBlob(cur => { cur.seals = res.seals; cur.drawn = true; return cur; });
-      store.set(K_MAP, map);
       msg($('drawMsg'), 'ok', 'Готово: конверты ждут ' + list.length + ' участников. Скажи в чат, что можно открывать.');
       renderAdmin(blob); renderParticipant(blob);
     } catch (e) {
