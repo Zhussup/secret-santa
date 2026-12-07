@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тайный Санта</title>
+<meta name="description" content="Жеребьёвка Тайного Санты для семьи: без сервера, конверты открываются только секретной фразой владельца.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --bg:#f6f4ee; --surface:#fffdf8; --ink:#23262b; --muted:#6d7078;
+    --pine:#21503d; --pine-soft:#2c6b51; --red:#b0452e; --gold:#94752b;
+    --line:#e2ddd0; --code-bg:#edf0e8; --ok:#1c7a4c; --err:#a33a26;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#14161a; --surface:#1c1f24; --ink:#e9e7e1; --muted:#9aa0a8;
+      --pine:#3c8f6d; --pine-soft:#3c8f6d; --red:#d96a4c; --gold:#cfa64e;
+      --line:#2b2f36; --code-bg:#171a17; --ok:#4ec98c; --err:#ff7d66;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#14161a; --surface:#1c1f24; --ink:#e9e7e1; --muted:#9aa0a8;
+    --pine:#3c8f6d; --pine-soft:#3c8f6d; --red:#d96a4c; --gold:#cfa64e;
+    --line:#2b2f36; --code-bg:#171a17; --ok:#4ec98c; --err:#ff7d66;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 15.5px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding-block: 18px 72px; }
+  header.band {
+    margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+    padding-top: calc(env(safe-area-inset-top, 0px) + 22px);
+    margin-inline: max(-16px, calc(-1 * env(safe-area-inset-left, 0px))) max(-16px, calc(-1 * env(safe-area-inset-right, 0px)));
+    padding-bottom: 8px;
+  }
+  header.band .in { max-width: 720px; margin: 0 auto; padding-inline: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand svg { width: 34px; height: 34px; flex: none; color: var(--pine); }
+  h1 { font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 1.9rem; line-height: 1.1; margin: 0; letter-spacing: .01em; }
+  .tag { color: var(--muted); font-size: .88rem; margin: 4px 0 0 46px; }
+  #eventLine { margin: 14px 0 0; padding: 10px 16px; border: 1px dashed var(--gold); border-radius: 12px; font-size: .92rem; color: var(--ink); display: flex; flex-wrap: wrap; gap: 4px 14px; background: var(--surface); }
+  #eventLine:empty { display: none; }
+  .tabs { display: flex; gap: 6px; margin: 18px 0 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 5px; }
+  .tabs button { flex: 1; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; font-size: .92rem; padding: 9px 6px; border-radius: 9px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--pine); color: #fff; }
+  .tabs button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  section.tab { display: none; }
+  section.tab.active { display: block; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 16px; }
+  .card > h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 1.35rem; margin: 0 0 4px; }
+  .card > .lead { color: var(--muted); font-size: .9rem; margin: 0 0 14px; }
+  label { display: block; font-weight: 600; font-size: .88rem; margin: 14px 0 5px; }
+  label:first-of-type { margin-top: 0; }
+  label .hint { font-weight: 400; color: var(--muted); }
+  input[type="text"], input[type="date"], textarea, select {
+    width: 100%; font: inherit; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; min-width: 0;
+  }
+  textarea { resize: vertical; font-size: .9rem; line-height: 1.45; }
+  textarea.mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: .82rem; word-break: break-all; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--pine); outline-offset: 1px; border-color: var(--pine); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > * { min-width: 0; }
+  .row input { flex: 1 1 180px; }
+  button.btn { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+  button.btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .btn.primary { background: var(--pine); color: #fff; }
+  .btn.primary:hover { background: var(--pine-soft); }
+  .btn.ghost { background: transparent; color: var(--pine); border: 1px solid var(--line); }
+  .btn.danger { background: transparent; color: var(--red); border: 1px solid var(--line); }
+  .btn.small { padding: 6px 11px; font-size: .85rem; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .msg { border-radius: 10px; padding: 10px 13px; font-size: .9rem; margin-top: 12px; }
+  .msg[data-kind="err"] { background: color-mix(in srgb, var(--err) 12%, var(--surface)); color: var(--err); border: 1px solid color-mix(in srgb, var(--err) 35%, transparent); }
+  .msg[data-kind="ok"] { background: color-mix(in srgb, var(--ok) 12%, var(--surface)); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); }
+  .msg[data-kind="info"] { background: var(--code-bg); color: var(--ink); border: 1px dashed var(--line); }
+  .codebox { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: .82rem; background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; word-break: break-all; white-space: pre-wrap; user-select: all; }
+  .phrase-big { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.15rem; font-weight: 700; letter-spacing: .04em; background: var(--code-bg); border: 1px dashed var(--gold); border-radius: 10px; padding: 12px 14px; user-select: all; text-align: center; }
+  .warn { color: var(--err); font-size: .88rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: .88rem; }
+  .chip .x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: .95rem; padding: 0 4px; border-radius: 999px; }
+  .chip .x:hover { color: var(--err); }
+  .chip .x:focus-visible { outline: 2px solid var(--gold); }
+  .chip .xcode { font-family: ui-monospace, monospace; font-size: .72rem; color: var(--muted); }
+  .pairrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .pairrow select { flex: 1 1 130px; width: auto; }
+  .env-item { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; margin-top: 8px; flex-wrap: wrap; }
+  .env-item .name { font-weight: 600; min-width: 90px; }
+  .env-item .code { flex: 1 1 200px; min-width: 0; font-family: ui-monospace, monospace; font-size: .72rem; color: var(--muted); word-break: break-all; max-height: 3.2em; overflow: hidden; }
+  .reveal { text-align: center; padding: 8px 0 2px; }
+  .reveal .eyebrow { font-size: .8rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+  .reveal .name { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 2.5rem; line-height: 1.1; margin: 8px 0 4px; color: var(--pine); }
+  .reveal.blurred .name { filter: blur(10px); }
+  details.help { margin-top: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 4px 18px; }
+  details.help summary { font-weight: 600; cursor: pointer; padding: 10px 0; }
+  details.help ol { margin: 4px 0 12px; padding-left: 22px; }
+  details.help ol li { margin: 7px 0; }
+  details.help b { color: var(--pine); }
+  .foot { margin-top: 26px; color: var(--muted); font-size: .84rem; text-align: center; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .stat { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--bg); }
+  .stat .v { font-weight: 700; font-size: 1.25rem; }
+  .stat .k { color: var(--muted); font-size: .8rem; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal .name { animation: pop .45s ease-out; }
+    @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="band">
+    <div class="in">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/>
+          <path d="M12 5.5l1.6 2.6M12 5.5l-1.6 2.6M12 18.5l1.6-2.6M12 18.5l-1.6-2.6M5.5 12l2.6-1.6M5.5 12l2.6 1.6M18.5 12l-2.6-1.6M18.5 12l-2.6 1.6" stroke-width="1"/>
+        </svg>
+        <h1>Тайный Санта</h1>
+      </div>
+      <p class="tag">Семейная жеребьёвка · всё шифруется в браузере · без сервера</p>
+    </div>
+  </header>
+
+  <div id="eventLine"></div>
+
+  <nav class="tabs" role="tablist" aria-label="Разделы">
+    <button type="button" role="tab" id="tabp" data-tab="p" aria-selected="true">Я участник</button>
+    <button type="button" role="tab" id="tabo" data-tab="o" aria-selected="false">Организатор</button>
+    <button type="button" role="tab" id="tabm" data-tab="m" aria-selected="false">Жребий</button>
+  </nav>
+
+  <div id="banner"></div>
+
+  <!-- ============ УЧАСТНИК ============ -->
+  <section class="tab active" id="sect-p">
+    <div class="card" id="identCard">
+      <h2>Твой ключ</h2>
+      <p class="lead">Придумай секретную фразу — она открывает твой конверт. Из фразы рождается ключ, его увидит организатор.</p>
+      <form id="keyForm">
+        <label for="inName">Имя в игре</label>
+        <input type="text" id="inName" placeholder="например: Аня" autocomplete="off">
+        <label for="inPhrase">Секретная фраза <span class="hint">— запиши её на бумажке, без неё конверт не открыть</span></label>
+        <div class="row">
+          <input type="text" id="inPhrase" autocomplete="off">
+          <button type="button" class="btn ghost" id="genPhrase">Придумать за меня</button>
+        </div>
+        <label style="display:flex; gap:8px; align-items:center; margin-top:14px; font-weight:500;">
+          <input type="checkbox" id="inRemember" style="width:auto; accent-color: var(--pine);">
+          Запомнить фразу на этом устройстве
+        </label>
+        <div class="row" style="margin-top:14px;">
+          <button type="submit" class="btn primary" id="makeKey">Создать приглашение</button>
+        </div>
+        <div id="keyMsg"></div>
+      </form>
+      <div id="inviteOut" hidden>
+        <label>Секретная фраза — запиши!</label>
+        <div class="phrase-big" id="phraseShow"></div>
+        <p class="warn" style="margin:8px 0 0">✕ Восстановить нельзя. Потеряешь фразу — не откроешь конверт.</p>
+        <label for="inviteStr">Строка-приглашение для организатора</label>
+        <div class="row">
+          <textarea class="mono" id="inviteStr" rows="3" readonly></textarea>
+          <button type="button" class="btn small" data-copy="inviteStr">Скопировать</button>
+        </div>
+      </div>
+      <div id="haveIdent" hidden>
+        <div class="msg" data-kind="info">Ты уже в игре: <b id="haveName"></b>. Если это не ты — <button type="button" class="btn small ghost" id="forgetMe">забыть</button></div>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="btn ghost small" id="showInviteAgain">Показать строку-приглашение ещё раз</button>
+        </div>
+        <div id="againWrap" hidden>
+          <label for="againPhrase" style="margin-top:12px">Введи секретную фразу, чтобы показать приглашение заново</label>
+          <div class="row"><input type="text" id="againPhrase"><button type="button" class="btn small primary" id="againBtn">Показать</button></div>
+          <div id="againMsg"></div>
+          <div id="againInvite" hidden>
+            <label for="inviteStr2">Строка-приглашение</label>
+            <div class="row">
+              <textarea class="mono" id="inviteStr2" rows="3" readonly></textarea>
+              <button type="button" class="btn small" data-copy="inviteStr2">Скопировать</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="envelopeCard">
+      <h2>Твой конверт</h2>
+      <p class="lead">Когда пройдёт жеребьёвка, вставь свой конверт и введи фразу. Конверт откроется только у тебя.</p>
+      <label for="envIn">Конверт из чата</label>
+      <textarea class="mono" id="envIn" rows="3" placeholder="TS3C.…"></textarea>
+      <label for="envPhrase">Секретная фраза</label>
+      <input type="text" id="envPhrase" autocomplete="off">
+      <div class="row" style="margin-top:14px">
+        <button type="button" class="btn primary" id="openEnv">Вскрыть конверт</button>
+      </div>
+      <div id="envMsg"></div>
+
+      <div id="envResult" hidden>
+        <div class="reveal blurred" id="revealBox">
+          <div class="eyebrow">нажми, чтобы увидеть</div>
+          <div class="name" id="revealName">•••</div>
+        </div>
+        <div class="msg" data-kind="info">Ты даришь подарок этому человеку — и сохраняешь в тайне, что получил именно тебя.</div>
+
+        <h2 style="margin-top:22px; font-size:1.15rem;">Подсказка от твоего получателя</h2>
+        <div id="hintFromRes"></div>
+        <label for="hintsIn">Вставь строки-подсказки из чата (можно несколько)</label>
+        <textarea class="mono" id="hintsIn" rows="3" placeholder="TS4H.…&#10;TS4H.…"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="btn ghost small" id="checkHints">Проверить, есть ли среди них моя</button>
+          <button type="button" class="btn ghost small" id="openEnvRepeat">Показать получателя ещё раз</button>
+        </div>
+        <div id="hintsMsg"></div>
+      </div>
+
+      <div id="selfHintBox" hidden>
+        <h2 style="margin-top:22px; font-size:1.15rem;">Подсказка для твоего Тайного Санты</h2>
+        <p class="lead" style="margin:2px 0 8px">Что тебе хотелось бы получить? Строка ниже — зашифровано, прочитать сможет только тот, кто дарит тебе.</p>
+        <textarea id="myHint" rows="3" placeholder="например: что-нибудь для рыбалки, или книга Стивенсона, бюджет см. в шапке"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="btn primary" id="makeHint">Сделать строку для чата</button>
+        </div>
+        <div id="myHintMsg"></div>
+        <div id="myHintOut" hidden>
+          <label for="myHintStr">Отправь эту строку в общий семейный чат</label>
+          <div class="row">
+            <textarea class="mono" id="myHintStr" rows="3" readonly></textarea>
+            <button type="button" class="btn small" data-copy="myHintStr">Скопировать</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ОРГАНИЗАТОР ============ -->
+  <section class="tab" id="sect-o">
+    <div class="card">
+      <h2>Игра</h2>
+      <p class="lead">Заполни шапку и собери приглашения — по одному от каждого участника (вкладка «Я участник» → строка-приглашение).</p>
+      <label for="gName">Название (необязательно)</label>
+      <input type="text" id="gName" placeholder="Новый год · семья ...">
+      <div class="grid2">
+        <div>
+          <label for="gBudget">Лимит подарка (необязательно)</label>
+          <input type="text" id="gBudget" placeholder="до 10 000 ₸">
+        </div>
+        <div>
+          <label for="gDate">Вручение (необязательно)</label>
+          <input type="date" id="gDate">
+        </div>
+      </div>
+      <label for="invitesIn">Приглашения — вставь сюда, по строке на участника</label>
+      <textarea class="mono" id="invitesIn" rows="4" placeholder="TS1I.…&#10;TS1I.…"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="btn primary" id="parseInvites">Добавить участников</button>
+      </div>
+      <div id="parseMsg"></div>
+      <div class="chips" id="peopleChips"></div>
+
+      <h2 style="margin-top:26px; font-size:1.2rem;">Исключения — кому не дарить</h2>
+      <p class="lead" style="margin:2px 0 6px">Пары, которые не должны вытянуть друг друга (например, супруги).</p>
+      <div class="pairrow">
+        <select id="exFrom" aria-label="Первый"></select>
+        <select id="exTo" aria-label="Второй"></select>
+        <button type="button" class="btn ghost small" id="addEx">Исключить пару</button>
+      </div>
+      <div class="chips" id="exChips"></div>
+
+      <h2 style="margin-top:26px; font-size:1.2rem;">Строка игры для жеребьёвки</h2>
+      <div class="row">
+        <button type="button" class="btn primary" id="buildGame">Собрать строку игры</button>
+        <button type="button" class="btn danger small" id="clearGame">Очистить всё</button>
+      </div>
+      <div id="gameMsg"></div>
+      <div id="gameOut" hidden>
+        <label for="gameStr">Отправь эту строку тому, кто проведёт жребий — хоть себе</label>
+        <div class="row">
+          <textarea class="mono" id="gameStr" rows="4" readonly></textarea>
+          <button type="button" class="btn small" data-copy="gameStr">Скопировать</button>
+        </div>
+        <div class="msg" data-kind="info" style="margin-top:10px">Хочешь не знать распределение сам — не жми «Жребий» на этой странице, передай строку другому человеку: пусть он откроет вкладку «Жребий» и раздаст конверты в чат.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ЖРЕБИЙ ============ -->
+  <section class="tab" id="sect-m">
+    <div class="card">
+      <h2>Жребий</h2>
+      <p class="lead">Вставь строку игры от организатора. Распределение появится только здесь и нигде не сохранится — конверты уйдут прямиком к каждому.</p>
+      <label for="gameIn">Строка игры</label>
+      <textarea class="mono" id="gameIn" rows="4" placeholder="TS2G.…"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="btn ghost" id="loadGame">Загрузить</button>
+      </div>
+      <div id="loadMsg"></div>
+      <div id="loadedBox" hidden>
+        <div class="grid2">
+          <div class="stat"><div class="v" id="statN">0</div><div class="k">участников</div></div>
+          <div class="stat"><div class="v" id="statEx">0</div><div class="k">исключённых пар</div></div>
+          <div class="stat" id="statBudgetBox" hidden><div class="v" id="statBudget"></div><div class="k">лимит</div></div>
+        </div>
+        <label for="exclEditIn" style="margin-top:16px">Список (только имена — для проверки)</label>
+        <div class="codebox" id="loadedList"></div>
+        <div class="row" style="margin-top:16px">
+          <button type="button" class="btn primary" id="doDraw">Провести жеребьёвку</button>
+        </div>
+        <div class="msg" data-kind="info">Повторный запуск пересоздаёт все конверты — старые перестанут открываться. Проводи один раз.</div>
+        <div id="drawMsg"></div>
+        <div id="drawOut" hidden>
+          <label>Конверты — отправь каждому его конверт в личку или скинь весь список в общий чат</label>
+          <div id="envList"></div>
+          <div class="row" style="margin-top:12px">
+            <button type="button" class="btn ghost small" id="copyAllEnv">Скопировать всё одним списком</button>
+            <button type="button" class="btn ghost small" id="redraw">Перетряхнуть заново</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <details class="help">
+    <summary>Как это работает</summary>
+    <ol>
+      <li><b>Я участник.</b> Каждый открыл сайт с телефона, придумал секретную фразу и отправил организатору строку-приглашение (в личку).</li>
+      <li><b>Организатор</b> вставляет приглашения, ставит исключения (кому не дарить) и собирает строку игры. Отправляет её жеребьёвщику.</li>
+      <li><b>Жребий.</b> Жеребьёвщик вставляет строку игры и жмёт кнопку. Случайность решает, кто кому дарит; каждый получает шифроконверт, который открывается только его фразой. Организатор может вообще не видеть распределение — если кнопку жмёт другой человек.</li>
+      <li><b>Конверты</b> разлетаются по чату. Каждый вскрывает свой на сайте и видит, кому дарит.</li>
+      <li><b>Подсказки.</b> Каждый пишет пожелание для своего Тайного Санты — строкой-шифровкой в общий чат. Прочитать сможет только тот, кто дарит именно тебе.</li>
+    </ol>
+  </details>
+
+  <p class="foot">Всё считается в браузере: фразы и конверты не покидают ваш телефон. Сервера нет — страница просто умеет шифровать. ❄ Сделано для семьи, 2026.</p>
+</div>
+
+<script>
+'use strict';
+/* ============ ЯДРО: шифрование и жребий ============ */
+const TE = s => new TextEncoder().encode(s);
+const TD = b => new TextDecoder().decode(b);
+
+function B64u(u8) {
+  let s = '';
+  for (const b of u8) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function UB64u(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
+  while (s.length % 4) s += '=';
+  const bin = atob(s);
+  const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+function concatBytes(...arrs) {
+  const n = arrs.reduce((a, b) => a + b.length, 0);
+  const o = new Uint8Array(n);
+  let p = 0;
+  for (const a of arrs) { o.set(a, p); p += a.length; }
+  return o;
+}
+const rndBytes = n => crypto.getRandomValues(new Uint8Array(n));
+
+/* X25519 по RFC 7748 — скалярное умножение в GF(2^255-19), BigInt */
+function leInt(b) { let r = 0n; for (let i = b.length - 1; i >= 0; i--) r = (r << 8n) | BigInt(b[i]); return r; }
+function intToLE32(v) { const o = new Uint8Array(32); let x = v; for (let i = 0; i < 32; i++) { o[i] = Number(x & 255n); x >>= 8n; } return o; }
+function powMod(b, e, m) { let r = 1n, base = b % m, exp = e; while (exp > 0n) { if (exp & 1n) r = (r * base) % m; base = (base * base) % m; exp >>= 1n; } return r; }
+const XP = (1n << 255n) - 19n;
+/* Точная транскрипция RFC 7748 / TweetNaCl crypto_scalarmult (sel25519 в начале И в конце итерации) */
+function x25519(keyBytes, uBytes) {
+  const n = keyBytes.slice();
+  n[31] = (n[31] & 127) | 64;
+  n[0] &= 248;
+  const ub = uBytes.slice(); ub[31] &= 127;
+  const x1 = leInt(ub) % XP;
+  let ax = 1n, az = 0n, bx = x1, bz = 1n;
+  const A24 = 121665n;
+  for (let i = 254; i >= 0; --i) {
+    const r = (n[i >>> 3] >>> (i & 7)) & 1;
+    if (r) { let t = ax; ax = bx; bx = t; t = az; az = bz; bz = t; }
+    const A_ = (ax + az) % XP;
+    const a1 = ((ax - az) % XP + XP) % XP;
+    const C_ = (bx + bz) % XP;
+    const b1 = ((bx - bz) % XP + XP) % XP;
+    const AA = (A_ * A_) % XP;
+    const BB = (a1 * a1) % XP;
+    const CB = (C_ * a1) % XP;
+    const DA = (b1 * A_) % XP;
+    const s1 = (CB + DA) % XP;
+    const s2 = ((CB - DA) % XP + XP) % XP;
+    const E = ((AA - BB) % XP + XP) % XP;
+    let za = (E * A24) % XP;
+    za = (za + AA) % XP;
+    const dblZ = (E * za) % XP;
+    const dblX = (AA * BB) % XP;
+    const addZ = (s2 * s2) % XP * x1 % XP;
+    const addX = (s1 * s1) % XP;
+    if (r) { ax = addX; az = addZ; bx = dblX; bz = dblZ; }
+    else   { ax = dblX; az = dblZ; bx = addX; bz = addZ; }
+  }
+  return intToLE32((ax * powMod(az, XP - 2n, XP)) % XP);
+}
+const BASE9 = new Uint8Array(32); BASE9[0] = 9;
+
+const PBKDF_ITER = 150000;
+async function pbkdf(salt, phrase, len = 32) {
+  const km = await crypto.subtle.importKey('raw', TE(phrase), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF_ITER }, km, len * 8);
+  return new Uint8Array(bits);
+}
+async function hkdfKey(shared) {
+  const km = await crypto.subtle.importKey('raw', shared, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: TE('santa-v1'), info: TE('ts-ecdh-aes') }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+/* Асимметричный конверт: эфемерный ECDH к pubkey получателя */
+async function sealTo(pubU, obj) {
+  const e = rndBytes(32);
+  const ePub = x25519(e, BASE9);
+  const shared = x25519(e, pubU);
+  const key = await hkdfKey(shared);
+  const iv = rndBytes(12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, tagLength: 128 }, key, TE(JSON.stringify(obj))));
+  return B64u(concatBytes(ePub, iv, ct));
+}
+async function openSeal(privU, blobB64) {
+  const blob = UB64u(blobB64);
+  if (blob.length < 44 + 16) throw new Error('конверт повреждён');
+  const ePub = blob.slice(0, 32), iv = blob.slice(32, 44), ct = blob.slice(44);
+  const shared = x25519(privU, ePub);
+  const key = await hkdfKey(shared);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, tagLength: 128 }, key, ct);
+  return JSON.parse(TD(pt));
+}
+/* Симметричное шифрование подсказок */
+async function symEncrypt(keyBytes, text) {
+  const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['encrypt']);
+  const iv = rndBytes(12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, tagLength: 128 }, key, TE(text)));
+  return B64u(concatBytes(iv, ct));
+}
+async function symDecrypt(keyBytes, blobB64) {
+  const blob = UB64u(blobB64);
+  if (blob.length < 28) throw new Error('подсказка повреждена');
+  const iv = blob.slice(0, 12), ct = blob.slice(12);
+  const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']);
+  return TD(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv, tagLength: 128 }, key, ct)));
+}
+
+/* ============ Форматы строк ============ */
+const P_INV = 'TS1I.', P_GAME = 'TS2G.', P_ENV = 'TS3C.', P_HINT = 'TS4H.';
+function decodePrefixed(str, prefix) {
+  const s = String(str).trim();
+  if (!s.startsWith(prefix)) throw new Error('строка не начинается с ' + prefix);
+  return JSON.parse(TD(UB64u(s.slice(prefix.length))));
+}
+function encodePrefixed(prefix, obj) { return prefix + B64u(TE(JSON.stringify(obj))); }
+
+async function makeIdentity(phrase, saltB64) {
+  const salt = saltB64 ? UB64u(saltB64) : rndBytes(16);
+  const priv = await pbkdf(salt, phrase);
+  const pub = x25519(priv, BASE9);
+  return { s: B64u(salt), p: B64u(pub), priv };
+}
+function encodeInvite(ident, name) { return encodePrefixed(P_INV, { n: name, s: ident.s, p: ident.p }); }
+function decodeInvite(line) {
+  const o = decodePrefixed(line, P_INV);
+  if (!o || typeof o.n !== 'string' || typeof o.s !== 'string' || typeof o.p !== 'string') throw new Error('битая строка-приглашение');
+  return { n: o.n.trim(), s: o.s, p: o.p };
+}
+
+/* ============ Жребий: раскладка получателей ============ */
+function makeDraw(n, exclPairs, rng) {
+  const R = rng || Math.random;
+  const blocked = new Set();
+  for (const [a, b] of (exclPairs || [])) { blocked.add(a + ',' + b); blocked.add(b + ',' + a); }
+  if (n < 3) throw new Error('Нужно минимум 3 участника');
+  const isBlocked = (i, j) => i === j || blocked.has(i + ',' + j);
+  const shuffled = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const to = new Array(n).fill(-1);
+
+  /* 1) Один большой цикл: без взаимных подарков */
+  let budget = 400000;
+  function tryCycle() {
+    const used = new Array(n).fill(false);
+    const path = [];
+    function dfs(cur) {
+      if (--budget < 0) return false;
+      if (path.length === n) { if (!isBlocked(cur, path[0])) { to[cur] = path[0]; return true; } return false; }
+      for (const j of shuffled([...Array(n).keys()])) {
+        if (!used[j] && !isBlocked(cur, j)) {
+          used[j] = true; path.push(j); to[cur] = j;
+          if (dfs(j)) return true;
+          path.pop(); used[j] = false; to[cur] = -1;
+        }
+      }
+      return false;
+    }
+    used[0] = true; path.push(0);
+    return dfs(0);
+  }
+
+  /* 2) Запасной путь: любой деранжмент с исключениями */
+  budget = 200000; let ok = false;
+  function tryDerangement() {
+    const taken = new Array(n).fill(false);
+    function rec(idx) {
+      if (--budget < 0) return false;
+      if (idx === n) { ok = true; return true; }
+      for (const j of shuffled([...Array(n).keys()])) {
+        if (!taken[j] && !isBlocked(idx, j)) {
+          taken[j] = true; to[idx] = j;
+          if (rec(idx + 1)) return true;
+          taken[j] = false; to[idx] = -1;
+        }
+      }
+      return false;
+    }
+    return rec(0);
+  }
+
+  if (tryCycle() || (ok = tryDerangement(), ok)) return to.slice();
+  throw new Error('С такими исключениями жребий невозможен — убери пару исключений');
+}
+
+/* Сборка конвертов: для пары (i дарит j) ключ hk читает i, ключ hkIn пишет j */
+async function buildEnvelopes(game) {
+  const n = game.p.length;
+  const to = makeDraw(n, game.e);
+  const hk = Array.from({ length: n }, () => rndBytes(32));
+  const giverOf = new Array(n).fill(-1);
+  for (let i = 0; i < n; i++) giverOf[to[i]] = i;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const j = to[i];
+    const payload = {
+      to: game.p[j].n,
+      hk: B64u(hk[i]),
+      hkIn: B64u(hk[giverOf[i]]),
+      gn: game.n || '',
+      gb: game.b || '',
+      gd: game.d || ''
+    };
+    const seal = await sealTo(UB64u(game.p[i].p), payload);
+    out.push({ n: game.p[i].n, code: P_ENV + seal });
+  }
+  return { to, envelopes: out };
+}
+async function openEnvelope(saltB64, phrase, envCode) {
+  const priv = await pbkdf(UB64u(saltB64), phrase);
+  const o = await openSeal(priv, envCode.startsWith(P_ENV) ? envCode.slice(P_ENV.length) : envCode);
+  if (!o || typeof o.to !== 'string' || typeof o.hk !== 'string' || typeof o.hkIn !== 'string') throw new Error('внутри конверта мусор');
+  return o;
+}
+async function makeHintString(hkInB64, text) {
+  return P_HINT + await symEncrypt(UB64u(hkInB64), text);
+}
+async function tryHints(hkB64, lines) {
+  const hk = UB64u(hkB64);
+  const found = [];
+  for (const line of lines) {
+    const l = line.trim();
+    if (!l.startsWith(P_HINT)) continue;
+    try { found.push(await symDecrypt(hk, l.slice(P_HINT.length))); } catch (_) { /* не моя пара */ }
+  }
+  return found;
+}
+
+/* ============ Экспорт ядра для тестов ============ */
+globalThis.SANTA = {
+  B64u, UB64u, concatBytes, x25519, BASE9, pbkdf, hkdfKey, sealTo, openSeal,
+  symEncrypt, symDecrypt, P_INV, P_GAME, P_ENV, P_HINT,
+  decodePrefixed, encodePrefixed, makeIdentity, encodeInvite, decodeInvite,
+  makeDraw, buildEnvelopes, openEnvelope, makeHintString, tryHints
+};
+</script>
+<script>
+'use strict';
+/* ============ ИНТЕРФЕЙС ============ */
+(function () {
+  const S = globalThis.SANTA;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (_) {} }
+  };
+  const K_IDENT = 'tsanta.ident.v1', K_ENV = 'tsanta.env.v1', K_DRAFT = 'tsanta.hint.draft.v1',
+        K_GAME = 'tsanta.game.draft.v1', K_GSTR = 'tsanta.game.str.v1';
+
+  /* --- шапка уведомлений --- */
+  if (!(window.crypto && crypto.subtle) || !window.btoa) {
+    $('banner').insertAdjacentHTML('beforeend',
+      '<div class="msg" data-kind="err">Браузер не поддерживает шифрование (crypto.subtle). Открой страницу в обычном браузере — Chrome, Safari или Firefox.</div>');
+  } else if (location.protocol === 'file:') {
+    $('banner').insertAdjacentHTML('beforeend',
+      '<div class="msg" data-kind="info">Открыто с файла — так тоже работает. Но удобнее держать страницу по ссылке, чтобы вся семья была на одном адресе.</div>');
+  }
+
+  /* --- табы --- */
+  const tabs = document.querySelectorAll('.tabs button');
+  for (const b of tabs) b.addEventListener('click', () => {
+    for (const t of tabs) t.setAttribute('aria-selected', t === b ? 'true' : 'false');
+    for (const s of document.querySelectorAll('section.tab')) s.classList.toggle('active', s.id === 'sect-' + b.dataset.tab);
+  });
+
+  /* --- утилиты UI --- */
+  function msg(el, kind, text) { el.innerHTML = text ? '<div class="msg" data-kind="' + kind + '">' + text + '</div>' : ''; }
+  function wireCopy() {
+    document.querySelectorAll('[data-copy]').forEach(btn => {
+      if (btn.dataset.wired) return;
+      btn.dataset.wired = '1';
+      btn.addEventListener('click', () => {
+        const src = $(btn.dataset.copy);
+        const text = (src && src.value !== undefined ? src.value : src.textContent).trim();
+        if (!text) return;
+        const done = () => { const t = btn.textContent; btn.textContent = 'Скопировано ✓'; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 1800); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(() => { src.focus(); src.select(); try { document.execCommand('copy'); done(); } catch (_) { src.select(); } });
+        } else { src.focus(); src.select(); try { document.execCommand('copy'); done(); } catch (_) { src.select(); } }
+      });
+    });
+  }
+  wireCopy();
+  const PHRASE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ245679';
+  $('genPhrase').addEventListener('click', () => {
+    const b2 = crypto.getRandomValues(new Uint8Array(12));
+    let s = '';
+    for (const x of b2) s += PHRASE_ALPHABET[x % PHRASE_ALPHABET.length];
+    $('inPhrase').value = s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8, 12);
+  });
+
+  /* --- состояние участника --- */
+  let session = { payload: null, revealed: false };
+  function showEventLine(meta) {
+    if (!meta || (!meta.gn && !meta.gb && !meta.gd)) { $('eventLine').hidden = true; return; }
+    const parts = [];
+    if (meta.gn) parts.push('<b>' + esc(meta.gn) + '</b>');
+    if (meta.gb) parts.push(esc(meta.gb));
+    if (meta.gd) parts.push('вручение: ' + esc(meta.gd));
+    $('eventLine').innerHTML = parts.join(' · ');
+    $('eventLine').hidden = false;
+  }
+  function renderIdent() {
+    const ident = store.get(K_IDENT);
+    const noIdent = !ident || !ident.n || !ident.s;
+    $('keyForm').hidden = !noIdent;
+    $('inviteOut').hidden = !(noIdent && window.__lastInviteShown);
+    $('haveIdent').hidden = noIdent;
+    if (!noIdent) {
+      $('haveName').textContent = ident.n;
+      if (ident.ph) { $('inName').value = ident.n; $('inPhrase').value = ident.ph; $('inRemember').checked = true; }
+    }
+  }
+  $('keyForm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const name = $('inName').value.trim();
+    const phrase = $('inPhrase').value.trim();
+    if (!name) return msg($('keyMsg'), 'err', 'Введи имя, которое организатор занесёт в список.');
+    if (!phrase || phrase.length < 4) return msg($('keyMsg'), 'err', 'Фраза нужна от 4 символов — это твой ключ.');
+    const btn = $('makeKey'); btn.disabled = true;
+    msg($('keyMsg'), 'info', 'Считаю ключи…');
+    try {
+      const ident = await S.makeIdentity(phrase, null);
+      const rec = { n: name, s: ident.s, p: ident.p };
+      if ($('inRemember').checked) rec.ph = phrase;
+      store.set(K_IDENT, rec);
+      window.__lastInviteShown = true;
+      $('phraseShow').textContent = phrase;
+      $('inviteStr').value = S.encodeInvite({ s: ident.s, p: ident.p }, name);
+      $('inviteOut').hidden = false; $('keyForm').hidden = true;
+      msg($('keyMsg'), 'ok', 'Готово! Отправь строку-приглашение организатору — и жди конверт после жеребьёвки.');
+      renderIdent();
+    } catch (e) {
+      msg($('keyMsg'), 'err', 'Не получилось: ' + esc(e.message || e));
+    }
+    btn.disabled = false;
+  });
+  $('forgetMe').addEventListener('click', () => { store.del(K_IDENT); window.__lastInviteShown = false; $('inviteOut').hidden = true; $('haveIdent').hidden = true; renderIdent(); });
+  $('showInviteAgain').addEventListener('click', () => {
+    const ident = store.get(K_IDENT);
+    if (ident && ident.ph) { doAgain(ident.ph); return; }
+    $('againWrap').hidden = false;
+  });
+  $('againBtn').addEventListener('click', () => doAgain($('againPhrase').value.trim()));
+  async function doAgain(phrase) {
+    const ident = store.get(K_IDENT);
+    if (!ident) return;
+    if (!phrase) return msg($('againMsg'), 'err', 'Введи секретную фразу.');
+    try {
+      const fresh = await S.makeIdentity(phrase, ident.s);
+      if (ident.p && fresh.p !== ident.p) return msg($('againMsg'), 'err', 'Фраза не совпадает с той, что создала ключ. Проверь ввод.');
+      $('inviteStr2').value = S.encodeInvite({ s: ident.s, p: fresh.p }, ident.n);
+      $('againInvite').hidden = false;
+      msg($('againMsg'), 'ok', 'Совпало — вот приглашение заново.');
+      wireCopy();
+    } catch (e) { msg($('againMsg'), 'err', 'Ошибка: ' + esc(e.message || e)); }
+  }
+
+  /* --- конверт --- */
+  async function tryOpenEnvelope() {
+    const env = $('envIn').value.trim();
+    const phrase = $('envPhrase').value.trim();
+    if (!env) return msg($('envMsg'), 'err', 'Вставь конверт из чата.');
+    const ident = store.get(K_IDENT);
+    const salt = ident && ident.s ? ident.s : ($('envSaltIn').value.trim() || null);
+    if (!salt) return msg($('envMsg'), 'err', 'Нет ключа-соли: сначала создай приглашение в вкладке «Я участник» или восстанови его ниже.');
+    if (!phrase) return msg($('envMsg'), 'err', 'Введи секретную фразу.');
+    const btn = $('openEnv'); btn.disabled = true;
+    msg($('envMsg'), 'info', 'Открываю…');
+    try {
+      const payload = await S.openEnvelope(salt, phrase, env);
+      session.payload = payload; session.revealed = false;
+      store.set(K_ENV, env);
+      msg($('envMsg'), 'ok', 'Открыто!');
+      renderEnvelope();
+    } catch (e) {
+      msg($('envMsg'), 'err', 'Конверт не открылся. Скорее всего это чужой конверт либо фраза другая. (' + esc(e.message || e) + ')');
+    }
+    btn.disabled = false;
+  }
+  $('openEnv').addEventListener('click', tryOpenEnvelope);
+  function renderEnvelope() {
+    const p = session.payload;
+    if (!p) { $('envResult').hidden = true; $('selfHintBox').hidden = true; return; }
+    showEventLine({ gn: p.gn, gb: p.gb, gd: p.gd });
+    $('revealName').textContent = p.to;
+    $('revealBox').classList.toggle('blurred', !session.revealed);
+    $('revealBox').querySelector('.eyebrow').textContent = session.revealed ? 'ты даришь подарок' : 'нажми, чтобы увидеть';
+    $('revealBox').onclick = () => { session.revealed = true; renderEnvelope(); };
+    $('envResult').hidden = false;
+    $('selfHintBox').hidden = false;
+    $('myHint').value = store.get(K_DRAFT) || '';
+  }
+  $('openEnvRepeat').addEventListener('click', () => { session.revealed = true; renderEnvelope(); });
+  $('checkHints').addEventListener('click', async () => {
+    const p = session.payload;
+    if (!p) return;
+    const lines = $('hintsIn').value.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    if (!lines.length) return msg($('hintsMsg'), 'info', 'Вставь хотя бы одну строку TS4H из чата.');
+    msg($('hintsMsg'), 'info', 'Проверяю…');
+    const found = await S.tryHints(p.hk, lines);
+    if (!found.length) return msg($('hintsMsg'), 'info', 'Твоей подсказки среди них нет — откроется только у твоей пары. Ждём ещё.');
+    $('hintFromRes').innerHTML = found.map(t => '<div class="msg" data-kind="ok"><b>«' + esc(t) + '»</b></div>').join('');
+    msg($('hintsMsg'), 'ok', found.length === 1 ? 'Открылась подсказка твоего получателя!' : 'Открылись подсказки твоего получателя!');
+  });
+  $('myHint').addEventListener('input', () => store.set(K_DRAFT, $('myHint').value));
+  $('makeHint').addEventListener('click', async () => {
+    const p = session.payload;
+    if (!p) return msg($('myHintMsg'), 'err', 'Сначала вскрой конверт.');
+    const text = $('myHint').value.trim();
+    if (!text) return msg($('myHintMsg'), 'err', 'Напиши что-нибудь — пустое шифровать незачем.');
+    try {
+      $('myHintStr').value = await S.makeHintString(p.hkIn, text);
+      $('myHintOut').hidden = false;
+      msg($('myHintMsg'), 'ok', 'Скопируй строку и кинь в общий семейный чат. Изменишь пожелание — сделай новую строку и отправь обновление.');
+      wireCopy();
+    } catch (e) { msg($('myHintMsg'), 'err', 'Ошибка: ' + esc(e.message || e)); }
+  });
+
+  /* восстановление идентичности на новом устройстве подключается в ensureRestoreUI */
+
+  /* --- организатор --- */
+  let game = store.get(K_GAME) || { n: '', b: '', d: '', people: [], e: [] };
+  function peopleNames() { return game.people.map(p => p.n); }
+  function renderOrganizer() {
+    $('gName').value = game.n; $('gBudget').value = game.b; $('gDate').value = game.d;
+    $('peopleChips').innerHTML = game.people.map((p, i) =>
+      '<span class="chip">' + esc(p.n) + '<button type="button" class="x" data-delp="' + i + '" title="Убрать">✕</button></span>').join('');
+    $('exChips').innerHTML = game.e.map((pr, i) =>
+      '<span class="chip">' + esc(nameOf(pr[0])) + ' ↔ ' + esc(nameOf(pr[1])) + '<button type="button" class="x" data-dele="' + i + '" title="Вернуть пару">✕</button></span>').join('');
+    const sel1 = $('exFrom'), sel2 = $('exTo');
+    const opts = game.people.map((p, i) => '<option value="' + i + '">' + esc(p.n) + '</option>').join('');
+    sel1.innerHTML = opts; sel2.innerHTML = opts;
+    if (game.people.length > 1) sel2.selectedIndex = 1;
+    store.set(K_GAME, game);
+    wireCopy();
+  }
+  function nameOf(i) { return game.people[i] ? game.people[i].n : '?'; }
+  $('peopleChips').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-delp]');
+    if (!b) return;
+    const i = +b.dataset.delp;
+    game.people.splice(i, 1);
+    game.e = game.e.filter(pr => pr[0] !== i && pr[1] !== i).map(pr => [pr[0] > i ? pr[0] - 1 : pr[0], pr[1] > i ? pr[1] - 1 : pr[1]]);
+    renderOrganizer();
+  });
+  $('exChips').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-dele]');
+    if (!b) return;
+    game.e.splice(+b.dataset.dele, 1);
+    renderOrganizer();
+  });
+  $('parseInvites').addEventListener('click', () => {
+    const lines = $('invitesIn').value.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    let added = 0, bad = 0;
+    const seen = new Set(peopleNames().map(n => n.toLowerCase()));
+    for (const l of lines) {
+      try {
+        const inv = S.decodeInvite(l);
+        const key = inv.n.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        game.people.push(inv);
+        added++;
+      } catch (_) { bad++; }
+    }
+    $('invitesIn').value = '';
+    msg($('parseMsg'), added || bad ? 'ok' : 'err', (added ? 'Добавлено: ' + added + '. ' : '') + (bad ? 'Не похоже на приглашение: ' + bad + ' строк.' : (!added ? 'Ни одной строки-приглашения (TS1I…).' : '')));
+    renderOrganizer();
+  });
+  $('addEx').addEventListener('click', () => {
+    const a = +$('exFrom').value, b = +$('exTo').value;
+    if (isNaN(a) || isNaN(b) || a === b) return;
+    const dup = game.e.some(pr => (pr[0] === a && pr[1] === b) || (pr[0] === b && pr[1] === a));
+    if (!dup) { game.e.push([a, b]); renderOrganizer(); }
+  });
+  $('buildGame').addEventListener('click', () => {
+    game.n = $('gName').value.trim(); game.b = $('gBudget').value.trim(); game.d = $('gDate').value;
+    if (game.people.length < 3) return msg($('gameMsg'), 'err', 'Нужно минимум 3 участника.');
+    try { S.makeDraw(game.people.length, game.e); }
+    catch (e) { return msg($('gameMsg'), 'err', esc(e.message)); }
+    const str = S.encodePrefixed(S.P_GAME, { v: 1, n: game.n, b: game.b, d: game.d, p: game.people, e: game.e });
+    $('gameStr').value = str;
+    $('gameOut').hidden = false;
+    store.set(K_GSTR, str);
+    msg($('gameMsg'), 'ok', 'Строка игры готова. Дальше по вкладке «Жребий» — жать кнопку лучше не тебе, а любому другому участнику.');
+    wireCopy();
+  });
+  $('clearGame').addEventListener('click', function () {
+    if (this.dataset.arm) { game = { n: '', b: '', d: '', people: [], e: [] }; store.del(K_GAME); store.del(K_GSTR); renderOrganizer(); $('gameOut').hidden = true; msg($('gameMsg'), 'ok', 'Очищено.'); delete this.dataset.arm; this.textContent = 'Очистить всё'; }
+    else { this.dataset.arm = '1'; this.textContent = 'Точно? Жми ещё раз'; setTimeout(() => { delete this.dataset.arm; this.textContent = 'Очистить всё'; }, 2200); }
+  });
+
+  /* --- жебий --- */
+  /* --- жребий --- */
+  let loaded = null;
+  $('loadGame').addEventListener('click', () => {
+    const str = $('gameIn').value.trim();
+    try {
+      loaded = S.decodePrefixed(str, S.P_GAME);
+      if (!loaded || !Array.isArray(loaded.p) || loaded.p.length < 3) throw new Error('в строке меньше 3 участников');
+    } catch (e) { return msg($('loadMsg'), 'err', 'Строка игры не открылась: ' + esc(e.message || e)); }
+    msg($('loadMsg'), 'ok', 'Игра загружена: ' + esc(loaded.n || 'без названия') + '.');
+    $('statN').textContent = loaded.p.length;
+    $('statEx').textContent = (loaded.e || []).length;
+    $('loadedList').textContent = loaded.p.map(p => '· ' + p.n).join('\n');
+    if (loaded.b) { $('statBudgetBox').hidden = false; $('statBudget').textContent = loaded.b; } else $('statBudgetBox').hidden = true;
+    showEventLine({ gn: loaded.n, gb: loaded.b, gd: loaded.d });
+    $('loadedBox').hidden = false;
+    $('drawOut').hidden = true;
+  });
+  gameInAutofill();
+  function gameInAutofill() { const s = store.get(K_GSTR); if (s && !$('gameIn').value) $('gameIn').value = s; }
+  async function runDraw() {
+    if (!loaded) return;
+    const btn = $('doDraw');
+    btn.disabled = true; btn.textContent = 'Тасую…';
+    msg($('drawMsg'), 'info', 'Шифрую конверты…');
+    try {
+      const res = await S.buildEnvelopes(loadMeta(loaded));
+      $('drawOut').hidden = false;
+      $('envList').innerHTML = res.envelopes.map((e, i) =>
+        '<div class="env-item"><span class="name">' + esc(e.n) + '</span><span class="code">' + esc(e.code.slice(0, 42)) + '…</span><button type="button" class="btn small ghost" data-envcopy="' + i + '">Копировать конверт</button></div>').join('')
+        + '<textarea id="allEnvStr" class="mono" rows="5" readonly hidden>' + esc(res.envelopes.map(e => e.n + ' — ' + e.code).join('\n')) + '</textarea>';
+      msg($('drawMsg'), 'ok', 'Готово! ' + res.envelopes.length + ' конвертов. Каждый открывает их только своей фразой.');
+      wireEnvCopy(res);
+    } catch (e) { msg($('drawMsg'), 'err', 'Жеребьёвка не удалась: ' + esc(e.message || e)); }
+    btn.disabled = false; btn.textContent = 'Провести жеребьёвку';
+  }
+  function loadMeta(g) { return { n: g.n, b: g.b, d: g.d, p: g.p, e: g.e || [] }; }
+  $('doDraw').addEventListener('click', runDraw);
+  $('redraw').addEventListener('click', function () {
+    if (this.dataset.arm) { delete this.dataset.arm; this.textContent = 'Перетряхнуть заново'; $('drawOut').hidden = true; runDraw(); }
+    else { this.dataset.arm = '1'; this.textContent = 'Старые конверты умрут — точно?'; setTimeout(() => { delete this.dataset.arm; this.textContent = 'Перетряхнуть заново'; }, 2500); }
+  });
+  function wireEnvCopy(res) {
+    document.querySelectorAll('[data-envcopy]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const e = res.envelopes[+btn.dataset.envcopy];
+        const done = () => { btn.textContent = 'Скопировано ✓'; setTimeout(() => { btn.textContent = 'Копировать конверт'; }, 1800); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(e.code).then(done).catch(() => {});
+        else done();
+      });
+    });
+    const all = $('copyAllEnv'), box = $('allEnvStr');
+    if (all && box) all.addEventListener('click', () => { box.hidden = false; box.select(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(() => { all.textContent = 'Скопировано ✓'; setTimeout(() => { all.textContent = 'Скопировать всё одним списком'; }, 1800); }).catch(() => {}); });
+  }
+
+  /* --- восстановление-строка в конверте --- */
+  function ensureRestoreUI() {
+    if (!$('restoreIn')) {
+      $('envPhrase').insertAdjacentHTML('afterend',
+        '<details style="margin-top:12px"><summary style="cursor:pointer;font-size:.9rem;color:var(--muted)">Открываю с другого устройства (восстановить ключ)</summary>' +
+        '<label for="restoreIn">Строка-приглашение (TS1I…)</label><textarea class="mono" id="restoreIn" rows="3"></textarea>' +
+        '<label for="restorePhrase">Секретная фраза</label><input type="text" id="restorePhrase" autocomplete="off">' +
+        '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:500"><input type="checkbox" id="restoreRemember" style="width:auto;accent-color:var(--pine)">Запомнить фразу на этом устройстве</label>' +
+        '<div class="row" style="margin-top:10px"><button type="button" class="btn ghost small" id="restoreBtn">Восстановить</button></div><div id="restoreMsg"></div></details>');
+      $('envIn').insertAdjacentHTML('afterend', '<input type="hidden" id="envSaltIn" hidden>');
+    }
+    $('restoreBtn').addEventListener('click', async () => {
+      const line = $('restoreIn').value.trim();
+      const phrase = $('restorePhrase').value.trim();
+      if (!line || !phrase) return msg($('restoreMsg'), 'err', 'Нужны строка-приглашение и фраза.');
+      try {
+        const inv = S.decodeInvite(line);
+        const fresh = await S.makeIdentity(phrase, inv.s);
+        if (fresh.p !== inv.p) return msg($('restoreMsg'), 'err', 'Фраза не совпадает с этим приглашением.');
+        const rec = { n: inv.n, s: inv.s, p: inv.p };
+        if ($('restoreRemember').checked) rec.ph = phrase;
+        store.set(K_IDENT, rec);
+        $('envSaltIn').value = inv.s;
+        msg($('restoreMsg'), 'ok', 'Готово: это устройство снова «ты» — ' + esc(inv.n) + '.');
+        renderIdent();
+      } catch (e) { msg($('restoreMsg'), 'err', 'Не удалось: ' + esc(e.message || e)); }
+    });
+  }
+
+  /* --- автостарт --- */
+  renderIdent();
+  renderOrganizer();
+  ensureRestoreUI();
+  wireCopy();
+  const savedEnv = store.get(K_ENV);
+  if (savedEnv && !$('envIn').value) $('envIn').value = savedEnv;
+  const savedIdent = store.get(K_IDENT);
+  if (savedIdent) {
+    if (savedIdent.ph) $('envPhrase').value = savedIdent.ph;
+    (async () => {
+      if (savedIdent.ph && savedEnv) {
+        try {
+          const payload = await S.openEnvelope(savedIdent.s, savedIdent.ph, savedEnv);
+          session.payload = payload; session.revealed = false;
+          msg($('envMsg'), 'ok', 'Твой конверт загружен. Жми на закрытое имя.');
+          renderEnvelope();
+        } catch (_) { /* конверт ещё не выдан или другой сезон */ }
+      } else if (savedEnv) {
+        $('selfHintBox').hidden = false; /* редактор появится после вскрытия */
+      }
+    })();
+  }
+})();
+</script>
+
+
+</body>
+</html>
